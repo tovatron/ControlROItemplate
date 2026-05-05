@@ -307,13 +307,19 @@ namespace UserControls
 
             // Add the new shape
             ShapeFigureList.Add(shape);
+
+
             //int currentIndex = ShapeFigureList.Count;
             //ShapeFigureList.ForEach(obj => obj.IsSelected = false);
             //ShapeFigureList.Insert(currentIndex, shape);
             //currentIndex++;
             //Console.WriteLine("Index of added shape: " + ShapeFigureList.IndexOf(shape));
-            shape.Name = $"{nextId}";
-            shape.Description = $"{shape.Type}_{nextId}";
+
+
+            //shape.Name = $"{nextId}";
+            //shape.Description = $"{shape.Type}_{nextId}";
+            //shape.Name = $"{currentIndex}";
+            //shape.Description = $"{shape.Type}_{currentIndex}";
             shape.IsSelected = true;
             nextId++;
             _currentShape = shape;

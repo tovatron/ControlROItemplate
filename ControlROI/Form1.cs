@@ -1,4 +1,7 @@
-﻿using RoiControllers;
+﻿using ControlROI.Vision_Process;
+using OpenCvSharp;
+using OpenCvSharp.Extensions;
+using RoiControllers;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -7,6 +10,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -18,14 +22,16 @@ namespace ControlROI
     public partial class Form1 : Form
     {
         private string imgSource = string.Empty;
+        private Mat imgraw = new Mat();
+        private Mat imgROI = new Mat();
+        private List<Imagedata> ImageData = new List<Imagedata>();
         public Form1()
         {
             InitializeComponent();
             this.CenterToParent();
             CheckForIllegalCrossThreadCalls = true;
         }
-
-        private void button1_Click(object sender, EventArgs e)
+        private void LoadimageToolStripMenuItem_Click(object sender, EventArgs e)
         {
             OpenFileDialog openFile = new OpenFileDialog();
             openFile.InitialDirectory = Environment.CurrentDirectory;
@@ -36,77 +42,30 @@ namespace ControlROI
             {
                 imgSource = openFile.FileName;
                 uImageWindow1.Image = Image.FromFile(imgSource);
+                Mat rawpic = Cv2.ImRead(imgSource, ImreadModes.Color);
+                imgraw = rawpic.Clone();
             }
         }
-        private void AddShape(ShapeBase shape)
+        private void loadImagegrayModeToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            if (shape == null) return;
-            if (uImageWindow1.Image == null) return;
-            shape.OnAttach(OnAttchROI);
-            shape.OnSelected(OnSelectedROI);
-            shape.OnMove(OnMoveROI);
-            shape.OnResize(OnResizeROI);
-            shape.OnRotate(OnROtateROI);
-            uImageWindow1.AttachShapeToWindow(shape);
-        }
-        private void button2_Click(object sender, EventArgs e)
-        {
-            AddShape(new URectangle2());
-        }
-        private void button3_Click(object sender, EventArgs e)
-        {
-            uImageWindow1.DetachShapeFormWindow();
-        }
-        private void button4_Click(object sender, EventArgs e)
-        {
-            // Replace this line:
-            // uImageWindow1.ShapeFigureList.SelectIndex = 1;
+            OpenFileDialog openFile = new OpenFileDialog();
+            openFile.InitialDirectory = Environment.CurrentDirectory;
+            if (File.Exists(imgSource))
+                openFile.InitialDirectory = Path.GetDirectoryName(imgSource);
+            openFile.Filter = "(Images type)|*.png;*.jpg;*.jpeg;*.bmp|(Png)|*.png";
+            if (openFile.ShowDialog() == DialogResult.OK)
+            {
+                imgSource = openFile.FileName;
+                //Mat graypicture = new Mat();
+                Mat grayscale = Cv2.ImRead(imgSource, ImreadModes.Grayscale);
+                if (grayscale == null) return;
+                Mat rawpic = Cv2.ImRead(imgSource, ImreadModes.Color);
+                //Cv2.CvtColor(colorpicture, graypicture, ColorConversionCodes.BGR2GRAY);
+                Bitmap display = BitmapConverter.ToBitmap(grayscale);
+                uImageWindow1.Image = display;
+                imgraw = rawpic.Clone();
+            }
 
-            // With this code to select the shape at index 1 (if it exists):
-            if (uImageWindow1.ShapeFigureList != null && uImageWindow1.ShapeFigureList.Count > 1)
-            {
-                var shape = uImageWindow1.ShapeFigureList[1];
-                shape.IsSelected = true;
-                shape.ExecuteSelectedCallback();
-            }
-        }
-        private void button5_Click(object sender, EventArgs e)
-        {
-            string saveDirectory = @"E:\Picture";
-            if (!Directory.Exists(saveDirectory))
-            {
-                Directory.CreateDirectory(saveDirectory);
-            }
-            List<Image> images = uImageWindow1.GetSelectedRegionImage();
-            int index = 0;
-            foreach (Image image in images)
-            {
-                string filePath = Path.Combine(saveDirectory, $"captured_region{index++}.bmp");
-                image.Save(filePath, ImageFormat.Bmp);
-            }
-        }
-        public void ShowImage(Image image)
-        {
-            string saveDirectory = @"E:\Picture";
-            if (!Directory.Exists(saveDirectory))
-            {
-                Directory.CreateDirectory(saveDirectory);
-            }
-            string filePath = Path.Combine(saveDirectory, "captured_region.bmp");
-            image.Save(filePath, ImageFormat.Bmp);
-            UImage uImage = new UImage();
-            uImage.MaximumZoom = 36;
-            Form form = new Form()
-            {
-                Width = uImage.Width + 200,
-                Height = uImage.Height + 200,
-                BackgroundImage = image,
-                StartPosition = FormStartPosition.CenterScreen
-            };
-            uImage.Image = image;
-            uImage.Dock = DockStyle.Fill;
-            form.Controls.Add(uImage);
-            form.Show();
         }
         #region Message event
         private void PrintShapeData(ShapeBase shape)
@@ -136,6 +95,9 @@ namespace ControlROI
                     throw new ArgumentException("Unknown shape type");
             }
         }
+        #endregion
+
+        #region Message update
         private void UpdateMessage(string message)
         {
 
@@ -156,6 +118,17 @@ namespace ControlROI
                     richTextBox1.ScrollToCaret();
                 }
             }));
+        }
+        private void AddShape(ShapeBase shape)
+        {
+            if (shape == null) return;
+            if (uImageWindow1.Image == null) return;
+            shape.OnAttach(OnAttchROI);
+            shape.OnSelected(OnSelectedROI);
+            shape.OnMove(OnMoveROI);
+            shape.OnResize(OnResizeROI);
+            shape.OnRotate(OnROtateROI);
+            uImageWindow1.AttachShapeToWindow(shape);
         }
         private void OnAttchROI(ShapeBase shape, PointF f)
         {
@@ -183,6 +156,11 @@ namespace ControlROI
             PrintShapeData(shape);
         }
 
+
+
+
         #endregion
+
+
     }
 }
